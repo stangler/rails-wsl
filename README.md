@@ -2,8 +2,8 @@
 
 Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と、学習ダッシュボードで進めた内容のメモをここに残します。あとから見直して復習するための記録です。
 
-- 学習の進め方：ダッシュボードのモジュール順に、1日1間ペースを目安
-- 進捗サマリ：**1 / 14 モジュール完了**（フェーズ1 進行中）
+- 学習の進め方：ダッシュボードのモジュール順に、1日1時間ペースを目安
+- 進捗サマリ：**2 / 14 モジュール完了**（フェーズ1 進行中）
 
 ---
 
@@ -15,8 +15,8 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 **やったこと**
 
-- WSL2（Ubuntu）上で、導入済みの mise を使って Ruby をソースからビルドしてインストール
-- gem を使って Rails をイストール
+- WSL2（Ubuntu）上で、導入済みの mise を使って Ruby をソースからビルドしてイストール
+- gem を使って Rails をインストール
 - `rails console` で User モデルを1件作成し、取得・削除まで行った（詳細は下の「手を動かす課題」）
 - `rails server` で開発サーバーを起動し、ウェルカムページの表示を確認
 
@@ -31,8 +31,8 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 | 作業内容 | Ruby on Rails | Laravel | Next.js |
 | --- | --- | --- | --- |
 | プロジェクトの新規作成 | `rails new <app_name>` | `composer create-project laravel/laravel <app_name>` | `npx create-next-app@latest <app_name>` |
-| コントローラーの生成 | `rails generate controller <Name>` | `php artisan make:controller <Name>` | なし（API Route は手書き） |
-| ルトの定義 | `config/routes.rb` 記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
+| コントローラーの生成 | `rails generate controller <Name>` | `php artisan make:controller <Name>` | なし（API Route は手書き |
+| ルートの定義 | `config/routes.rb` に記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
 | コンポーネントの生成 | View/Partial（手書きが基本） | Blade コンポーネント（手書き） | なし（手書きまたは独自テンプレート） |
 | モデルの生成 | `rails generate model <Name>` | `php artisan make:model <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
@@ -54,7 +54,7 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 **前提条件**
 
-`rails new` 直後は User モデルが存在しないため、まず scaffold で作成する必要があります。
+`rails new` 直後は User モデルが存在しないため、まず scaffold で作成する必要がありす。
 
 ```bash
 rails generate scaffold User name:string email:string
@@ -170,6 +170,114 @@ rails console
 User.count # 0 なら空
 ```
 
+
+### 2. ルーティングとコントローラ — 2026-12-03 ✅ 完了
+
+**やったこと**
+
+- `config/routes.rb` に `resources :articles` を追加し、記事CRUDの7ルートを一括定義
+- `rails generate controller Articles` でコントローラを生成
+- `rails routes` で7つのルートが正しく定義されていることを確認
+- ブラウザで `/articles`、`/articles/new`、`/articles/1`、`/articles/1/edit` にアクセスし、各アクションが呼ばれることを確認
+
+**Laravel との違いメモ**
+
+- Rails の `resources :articles` は Laravel の `Route::resource('articles', ...)` に相当する
+- Rails のコントローラ名は複数形（`ArticlesController`）、Laravel は `ArticleController`
+- Rails の `params[:id]` で URL パラメータを取得する、Laravel は引数で受け取る
+- Rails のルートヘルパは `_path` / `_url` 形式（`articles_path`、`article_path(1)`）
+
+#### 手を動かす課題：記事CRUDのルートを resources で定義し、rails routes で確認する
+
+**1. config/routes.rb に resource ルートを追加**
+
+```ruby
+Rails.application.routes.draw do
+  resources :articles
+end
+```
+
+**2. コントローラを生成**
+
+```bash
+rails generate controller Articles
+```
+
+**3. ルート一覧を確認**
+
+```bash
+rails routes
+```
+
+以下の7ルートが表示されることを確認する。
+
+| HTTPメソッド | URL | アクション | ルート名 |
+|---|---|---|---|
+| GET | `/articles` | `index` | `articles` |
+| GET | `/articles/new` | `new` | `new_article` |
+| POST | `/articles` | `create` | `articles` |
+| GET | `/articles/:id` | `show` | `article` |
+| GET | `/articles/:id/edit` | `edit` | `edit_article` |
+| PATCH/PUT | `/articles/:id` | `update` | `article` |
+| DELETE | `/articles/:id` | `destroy` | `article` |
+
+**4. コントローラに7つのアクションを実装**
+
+```ruby
+class ArticlesController < ApplicationController
+  def index
+    render plain: '記事一覧ページ'
+  end
+
+  def new
+    render plain: '記事作成フォーム'
+  end
+
+  def create
+    render plain: '記事を保存しました'
+  end
+
+  def show
+    render plain: "記事詳細: ID = #{params[:id]}"
+  end
+
+  def edit
+    render plain: "記事編集フォーム: ID = #{params[:id]}"
+  end
+
+  def update
+    render plain: "記事を更新しました: ID = #{params[:id]}"
+  end
+
+  def destroy
+    render plain: "記事を削除しました: ID = #{params[:id]}"
+  end
+end
+```
+
+**5. ブラウザで動作確認**
+
+```bash
+rails server
+```
+
+- `http://localhost:3000/articles` → "記事一覧ページ"
+- `http://localhost:3000/articles/new` → "記事作成フォーム"
+- `http://localhost:3000/articles/1` → "記事詳細: ID = 1"
+- `http://localhost:3000/articles/1/edit` → "記事編集フォーム: ID = 1"
+
+#### Rails と Laravel の対応表
+
+| 項目 | Rails | Laravel |
+|---|---|---|
+| resourceルート定義 | `resources :articles` | `Route::resource('articles', ...)` |
+| コントローラ生成 | `rails generate controller` | `php artisan make:controller` |
+| ルート確認 | `rails routes` | `php artisan route:list` |
+| 開発サーバ起動 | `rails server` | `php artisan serve` |
+| ルートヘルパ | `article_path(@article)` | `route('articles.show', $article)` |
+| URLパラメータ取得 | `params[:id]` | `show(string $id)` 引数で受け取る |
+
+
 <!-- 次のモジュールからは、この形式で上に追記する：
 
 ### N. モジュール名 — YYYY-MM-DD ✅ 完了（または 🔄 学習中）
@@ -222,7 +330,7 @@ sudo apt update
 sudo apt install -y build-essential rustc libssl-dev libyaml-dev zlib1g-dev libgmp-dev
 ```
 
-> **注意:** `apt update` を忘れると、パッケージが 404 Not Found で取得できないことがありま。
+> **注意:** `apt update` を忘れると、パッケージが 404 Not Found で取得できないことがあります。
 
 ### 4. Ruby のインストール
 
@@ -263,7 +371,7 @@ rails db:create
 rails server
 ```
 
-ブラウザ `http://localhost:3000` にアクセスすると、Rails のウェルカムページが表示されます。
+ブラウザで `http://localhost:3000` にアクセスすると、Rails のウェルカムページが表示されます。
 
 ### 8. プロジェクトの削除
 
@@ -285,7 +393,7 @@ sudo apt update
 
 #### `gem install rails` で権限エラーが出る
 
-mise 管理下の Ruby を使っている場合は通常発生しませんが、シスム Ruby を使っている場合は `--user-install` を付けるか、mise で Ruby を管理してください。
+mise 管理下の Ruby を使っている場合は通常発生しませんが、システム Ruby を使っている場合は `--user-install` を付けるか、mise で Ruby を管理してください。
 
 #### `rails new` 後に `sqlite3` 関連のエラーが出る
 
