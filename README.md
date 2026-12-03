@@ -15,7 +15,7 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 **やったこと**
 
-- WSL2（Ubuntu）上で、導入済みの mise を使って Ruby をソースからビルドしてイストール
+- WSL2（Ubuntu）上で、導入済みの mise を使って Ruby をソースからビルドしてインストール
 - gem を使って Rails をインストール
 - `rails console` で User モデルを1件作成し、取得・削除まで行った（詳細は下の「手を動かす課題」）
 - `rails server` で開発サーバーを起動し、ウェルカムページの表示を確認
@@ -54,7 +54,7 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 **前提条件**
 
-`rails new` 直後は User モデルが存在しないため、まず scaffold で作成する必要がありす。
+`rails new` 直後は User モデルが存在しないため、まず scaffold で作成する必要がある。
 
 ```bash
 rails generate scaffold User name:string email:string
