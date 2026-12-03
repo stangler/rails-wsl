@@ -2,7 +2,7 @@
 
 Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と、学習ダッシュボードで進めた内容のメモをここに残します。あとから見直して復習するための記録です。
 
-- 学習の進め方：ダッシュボードのモジュール順に、1日1時間ペースを目安
+- 学習の進め方：ダッシュボードのモジュール順に、1日1間ペースを目安
 - 進捗サマリ：**1 / 14 モジュール完了**（フェーズ1 進行中）
 
 ---
@@ -32,7 +32,7 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 | --- | --- | --- | --- |
 | プロジェクトの新規作成 | `rails new <app_name>` | `composer create-project laravel/laravel <app_name>` | `npx create-next-app@latest <app_name>` |
 | コントローラーの生成 | `rails generate controller <Name>` | `php artisan make:controller <Name>` | なし（API Route は手書き） |
-| ルートの定義 | `config/routes.rb` 記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
+| ルトの定義 | `config/routes.rb` 記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
 | コンポーネントの生成 | View/Partial（手書きが基本） | Blade コンポーネント（手書き） | なし（手書きまたは独自テンプレート） |
 | モデルの生成 | `rails generate model <Name>` | `php artisan make:model <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
@@ -54,7 +54,13 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 **前提条件**
 
-- `rails db:migrate` で `users` テーブルが作成済みであること（`rails new` 時に devise 等を入れていない場合は、scaffold 等で作成しておく）
+`rails new` 直後は User モデルが存在しないため、まず scaffold で作成する必要があります。
+
+```bash
+rails generate scaffold User name:string email:string
+rails db:migrate
+rails console
+```
 
 **1. rails console を起動**
 
@@ -69,8 +75,7 @@ rails console
 ```ruby
 user = User.create(
   name: 'Test User',
-  email: 'test@example.com',
-  password: 'password'
+  email: 'test@example.com'
 )
 ```
 
@@ -148,14 +153,20 @@ rails db:migrate:reset
 
 User モデルが存在しない、または読み込まれていない場合に発生します。
 
-解決策：`rails generate scaffold User name:string email:string` などで User モデルを作成し、`rails db:migrate` を実行してください。
+解決策：以下のコマンドを実行して User モデルと users テーブルを作成してください。
+
+```bash
+rails generate scaffold User name:string email:string
+rails db:migrate
+rails console
+```
 
 `NoMethodError` で `nil` に対してメソッドを呼び出しているようなエラー
 
 削除後に `User.first` が `nil` を返すため、メソッドチェーンでエラーになることがあります。
 
 ```ruby
-# 件で確認する
+# 件数で確認する
 User.count # 0 なら空
 ```
 
@@ -252,7 +263,7 @@ rails db:create
 rails server
 ```
 
-ブラウザで `http://localhost:3000` にアクセスすると、Rails のウェルカムページが表示されます。
+ブラウザ `http://localhost:3000` にアクセスすると、Rails のウェルカムページが表示されます。
 
 ### 8. プロジェクトの削除
 
