@@ -1,0 +1,8 @@
+<% content_for :title, @article[:title] %>
+
+<%= render layout: "shared/card", locals: { title: @article[:title] } do %>
+  <p><%= raw @article[:body] %></p>
+  <p>エスケープ表示: <%= @article[:body] %></p>
+<% end %>
+
+<p><%= link_to "一覧へ戻る", articles_path %></p>

@@ -1,0 +1,15 @@
+<% content_for :title, "記事一覧" %>
+
+<h1>記事一覧</h1>
+
+<% if @articles.empty? %>
+  <p>記事なし</p>
+<% else %>
+  <ul>
+    <% @articles.each do |article| %>
+      <li>
+        <%= link_to article[:title], article_path(article[:id]) %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

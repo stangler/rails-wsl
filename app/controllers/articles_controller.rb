@@ -1,6 +1,6 @@
 class ArticlesController < ApplicationController
   def index
-    render plain: '記事一覧ページ'
+    @articles = articles
   end
 
   def new
@@ -12,7 +12,9 @@ class ArticlesController < ApplicationController
   end
 
   def show
-    render plain: "記事詳細: ID = #{params[:id]}"
+    @article = articles.find { |article| article[:id] == params[:id].to_i }
+
+    head :not_found if @article.nil?
   end
 
   def edit
@@ -25,5 +27,15 @@ class ArticlesController < ApplicationController
 
   def destroy
     render plain: "記事を削除しました: ID = #{params[:id]}"
+  end
+
+  private
+
+  def articles
+    [
+      { id: 1, title: 'ERBの基本', body: 'レイアウトは <strong>yield</strong> を使う' },
+      { id: 2, title: 'パーシャル', body: '<em>render layout</em> とブロックで部品化' },
+      { id: 3, title: '制御構文', body: 'each と if で繰り返しと分岐' }
+    ]
   end
 end
