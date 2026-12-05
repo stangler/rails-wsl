@@ -1,0 +1,32 @@
+ja:
+  activerecord:
+    models:
+      article: 記事
+    attributes:
+      article:
+        title: タイトル
+        body: 本文
+    errors:
+      messages:
+        record_invalid: "バリデーションに失敗しました: %{errors}"
+
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: を入力してください
+      too_long: は%{count}文字以内で入力してください
+      required: を入力してください
+
+  activemodel:
+    errors:
+      messages:
+        blank: を入力してください
+        too_long: は%{count}文字以内で入力してください
+
+  time:
+    formats:
+      default: "%Y/%m/%d %H:%M"
+
+  date:
+    formats:
+      default: "%Y/%m/%d"

@@ -3,7 +3,7 @@
 Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と、学習ダッシュボードで進めた内容のメモをここに残します。あとから見直して復習するための記録です。
 
 - 学習の進め方：ダッシュボードのモジュール順に、1日1時間ペースを目安
-- 進捗サマリ：**3 / 14 モジュール完了**（フェーズ1 進行中）
+- 進捗サマリ：**4 / 14 モジュール完了**（フェーズ1 進行中）
 
 ---
 
@@ -463,6 +463,270 @@ bin/rails server
 | 条件分岐 | `if` | `@if` |
 | 部品化 | パーシャル + `render layout:` | `<x-card>` + `$slot` |
 | ルートヘルパ | `article_path(id)` | `route('articles.show', $id)` |
+
+---
+
+### 4. バリデーションとフォーム — 2026-12-06 ✅ 完了
+
+**やったこと**
+
+- 記事データが配列固定だったので、`bin/rails generate model Article title:string body:string` で `Article` モデルとマイグレーションを作成。`title` は `limit: 100`、`body` は長さ制限が無いので `t.text` に書き換えた
+- `app/models/article.rb` に `validates :title, presence: true, length: { maximum: 100 }` と `validates :body, presence: true` を追加
+- `ArticlesController#create` で `params.require(:article).permit(:title, :body)`（Strong Parameters）を通した `Article.new` を作り、`save` に成功したら従来どおり「記事を保存しました」、失敗したら `render :new, status: :unprocessable_content` で再表示
+- `new` アクションで `@article = Article.new` を用意し、`app/views/articles/new.html.erb` を `form_with(model: @article)` で作成
+- `config/application.rb` に `config.i18n.default_locale = :ja` と `available_locales` を設定し、`config/locales/ja.yml` にモデル名・属性名・エラーメッセージを日本語で定義
+- 空送信・title 101文字・title 100文字ちょうど・正常値の4パターンを curl で確認（結果は下の「手を動かす課題」の手順8）
+- `bin/rails test` は 7 runs / 0 failures で通過
+
+**Laravel との違いメモ**
+
+- 一番大きい違いは**バリデーションの置き場所**。Rails はモデルに `validates` を書き、`Article.new` した時点で `valid?` / `errors` が使える。Laravel はモデルに検証機構がなく、FormRequest の `rules()` か `$request->validate()` に書く。Rails の「モデル自身が正しさを知っている」設計に対して、Laravel は「リクエストが検証を担当し、モデルは保存だけ」という切り分け
+- **Strong Parameters は FormRequest の代わりではない**。`params.require(:article).permit(:title, :body)` は「一括代入してよい属性を絞る」仕組みで、バリデーションはしない。Laravel では同じ役割をモデル側の `$fillable` / `$guarded` が担う。つまり、Rails は「許可＝コントローラ / 検証＝モデル」、Laravel は「検証＝FormRequest / 許可＝モデル」と、担当が入れ替わる
+- Laravel の FormRequest に近い Rails の仕組みは、実は `ActiveModel::Model` を含むフォームオブジェクト（`app/forms/` などに自作する）や、コントローラの `before_action` で検証する書き方。Rails 標準の `validates` をモデルに書くと、管理画面や CSV インポートなど「同じ属性でも別ルール」が欲しくなったときに詰まりやすい。その時点でフォームオブジェクトに切り出すのが Rails 側の定石
+- `authorize` に相当する仕組みは Rails の標準にはない。Pundit / CanCanCan などのポリシー層を別途入れる。FormRequest の `authorize()` は「認可の入口」を1クラスにまとめる点で、ポリシー層に近い
+- 検証失敗時の挙動は、Rails は `render :new, status: :unprocessable_content` で同じ画面を描き直す。`@article` が入力値と `errors` を抱えたままなので、フォームビルダー（`form.text_field :title`）が値を自動で復元する。Laravel は 302 リダイレクト＋セッションに旧入力を持たせ、Blade 側で `old()` を呼ばないと値が残らない
+- エラーの持ち主は、Rails が `@article.errors`（モデルインスタンス）、Laravel が `$errors`（セッション経由の `ViewErrorBag`）。Rails はモデルとエラーが結びついているので、どのオブジェクトのエラーかを意識せずに済む
+- 日本語化は、Rails が `config/locales/ja.yml` ＋ `config.i18n.default_locale = :ja`、Laravel が `lang/ja/validation.php` ＋ `APP_LOCALE=ja`。属性名の日本語化は、Rails が `activerecord.attributes.article.title`、Laravel が `validation.attributes.title`
+
+**つまずいた点・注意点**
+
+- Rack 3.2 では `:unprocessable_entity` は非推奨。`status: :unprocessable_entity` と書くと警告が出るので、現行名の **`:unprocessable_content`** を使う（422 であること自体は同じ）。Rails 8.1 の scaffold が生成するコードも `:unprocessable_content` になっている
+- `form_with(model: @article)` は `@article` が未保存なら `POST /articles` を自動で選ぶ。`new` アクションで `@article = Article.new` を用意し忘れると、ビューで `nil` を触って落ちる
+- Strong Parameters の `params.require(:article)` は、フォームの `name` が `article[title]` の形になっていることが前提。`form_with` の `model:` を渡していれば自動でこの形になる
+- `ja.yml` は `errors.format: "%{attribute}%{message}"` を定義して日本語語順（「タイトルを入力してください」）にしている。`errors.messages.blank` は「を入力してください」のように助詞から始める。`full_messages` はこの `format` を通した文字列を返す
+- `errors.full_messages` は全項目分をまとめて返す。項目ごとに出すなら `errors.full_messages_for(:title)` を使う（`errors[:title]` は翻訳前のメッセージ）
+- 検証失敗時は 422 で `new` のビューがそのまま返る。curl で確認するときはリダイレクトではないので `-L` は不要
+- `rails-i18n` gem は今回入れていない。今回必要なメッセージは数個なので ja.yml に直接書いた。日付・時刻・通貨など一式の日本語ロケールが欲しくなったら `gem "rails-i18n"` を追加すれば、`ja.yml` の `errors` / `date` / `time` を丸ごと補える
+- `bin/rails db:migrate` を忘れると、`Article` モデルがあってもテーブルが無く `SQLite3::SQLException: no such table: articles` になる
+
+#### 手を動かす課題：投稿フォームにバリデーションを入れ、エラー時に入力値とメッセージを表示する
+
+**1. Article モデルとマイグレーションを生成**
+
+```bash
+bin/rails generate model Article title:string body:string
+```
+
+生成された `db/migrate/xxxx_create_articles.rb` の `title` に `limit: 100` を付ける（任意。DB 側でも長さを制限する）。
+
+```ruby
+class CreateArticles < ActiveRecord::Migration[8.1]
+  def change
+    create_table :articles do |t|
+      t.string :title, limit: 100
+      t.text :body
+
+      t.timestamps
+    end
+  end
+end
+```
+
+```bash
+bin/rails db:migrate
+```
+
+**2. モデルにバリデーションを追加（`app/models/article.rb`）**
+
+```ruby
+class Article < ApplicationRecord
+  validates :title, presence: true, length: { maximum: 100 }
+  validates :body, presence: true
+end
+```
+
+**3. ロケール設定（`config/application.rb`）**
+
+```ruby
+module RailsWsl
+  class Application < Rails::Application
+    config.load_defaults 8.1
+    config.autoload_lib(ignore: %w[assets tasks])
+
+    # アプリ全体の既定ロケールを日本語にする
+    config.i18n.default_locale = :ja
+    config.i18n.available_locales = [ :ja, :en ]
+  end
+end
+```
+
+**4. 日本語ロケール（`config/locales/ja.yml`）**
+
+```yaml
+ja:
+  activerecord:
+    models:
+      article: 記事
+    attributes:
+      article:
+        title: タイトル
+        body: 本文
+    errors:
+      messages:
+        record_invalid: "バリデーションに失敗しました: %{errors}"
+
+  errors:
+    format: "%{attribute}%{message}"
+    messages:
+      blank: を入力してください
+      too_long: は%{count}文字以内で入力してください
+      required: を入力してください
+
+  activemodel:
+    errors:
+      messages:
+        blank: を入力してください
+        too_long: は%{count}文字以内で入力してください
+
+  time:
+    formats:
+      default: "%Y/%m/%d %H:%M"
+
+  date:
+    formats:
+      default: "%Y/%m/%d"
+```
+
+**5. コントローラ（`app/controllers/articles_controller.rb`）**
+
+```ruby
+class ArticlesController < ApplicationController
+  def index
+    @articles = articles
+  end
+
+  def new
+    @article = Article.new
+  end
+
+  def create
+    @article = Article.new(article_params)
+
+    if @article.save
+      render plain: "記事を保存しました"
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def show
+    @article = articles.find { |article| article[:id] == params[:id].to_i }
+
+    head :not_found if @article.nil?
+  end
+
+  def edit
+    render plain: "記事編集フォーム: ID = #{params[:id]}"
+  end
+
+  def update
+    render plain: "記事を更新しました: ID = #{params[:id]}"
+  end
+
+  def destroy
+    render plain: "記事を削除しました: ID = #{params[:id]}"
+  end
+
+  private
+
+  # Strong Parameters。記事フォームから受け取ってよい属性だけを許可する。
+  def article_params
+    params.require(:article).permit(:title, :body)
+  end
+
+  def articles
+    [
+      { id: 1, title: "ERBの基本", body: "レイアウトは <strong>yield</strong> を使う" },
+      { id: 2, title: "パーシャル", body: "<em>render layout</em> とブロックで部品化" },
+      { id: 3, title: "制御構文", body: "each と if で繰り返しと分岐" }
+    ]
+  end
+end
+```
+
+**6. 投稿フォーム（`app/views/articles/new.html.erb`）**
+
+```erb
+<% content_for :title, "記事作成" %>
+
+<h1>記事作成</h1>
+
+<% if @article.errors.any? %>
+  <div class="alert-error">
+    <p>入力内容に <%= @article.errors.count %> 件のエラーがあります。</p>
+    <ul>
+      <% @article.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with(model: @article, url: articles_path) do |form| %>
+  <div class="field">
+    <%= form.label :title %>
+    <%= form.text_field :title, class: @article.errors[:title].any? ? "is-invalid" : "" %>
+    <% if @article.errors[:title].any? %>
+      <p class="error-message"><%= @article.errors.full_messages_for(:title).first %></p>
+    <% end %>
+  </div>
+
+  <div class="field">
+    <%= form.label :body %>
+    <%= form.text_area :body, rows: 6, class: @article.errors[:body].any? ? "is-invalid" : "" %>
+    <% if @article.errors[:body].any? %>
+      <p class="error-message"><%= @article.errors.full_messages_for(:body).first %></p>
+    <% end %>
+  </div>
+
+  <%= form.submit "保存する" %>
+<% end %>
+
+<p><%= link_to "一覧へ戻る", articles_path %></p>
+```
+
+**7. レイアウトにエラー表示用のスタイルを追記（`app/views/layouts/articles.html.erb` の `<style>` 内）**
+
+```css
+.field { margin-bottom: 16px; }
+.field label { display: block; font-weight: bold; margin-bottom: 4px; }
+.field input[type="text"], .field textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font: inherit; }
+.is-invalid { border-color: #d32f2f; }
+.error-message { color: #d32f2f; font-size: 0.9rem; margin: 4px 0 0; }
+.alert-error { border: 1px solid #d32f2f; background: #fdecea; color: #d32f2f; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.alert-error ul { margin: 8px 0 0; padding-left: 20px; }
+```
+
+**8. ブラウザで動作確認**
+
+```bash
+bin/rails server
+```
+
+- `http://localhost:3000/articles/new` → フォームが表示される
+- 空のまま送信 → 422 で「タイトルを入力してください」「本文を入力してください」
+- タイトルに101文字入れて送信 → 「タイトルは100文字以内で入力してください」。入力した101文字と本文がフォームに残る
+- タイトル100文字ちょうど → 「記事を保存しました」
+- 正常な値 → 「記事を保存しました」
+
+> 送信後に作ったレコードは `bin/rails runner "Article.delete_all"` で消しておくと、次回の確認がしやすい。
+
+#### Rails と Laravel の対応表（バリデーション）
+
+| 項目 | Rails | Laravel |
+|---|---|---|
+| 検証の記述場所 | モデルの `validates` | FormRequest の `rules()` / `$request->validate()` |
+| 必須 | `presence: true` | `'required'` |
+| 最大文字数 | `length: { maximum: 100 }` | `'max:100'` |
+| 許可する属性の制限 | コントローラの Strong Parameters（`permit`） | モデルの `$fillable` / `$guarded` |
+| 認可 | Pundit / CanCanCan などのポリシー層 | FormRequest の `authorize()` |
+| 検証済みデータの取得 | `article_params`（Strong Parameters） | `$request->validated()` |
+| 検証失敗時の応答 | `render :new, status: :unprocessable_content`（422） | 302 リダイレクト＋セッション |
+| 入力値の復元 | `form_with` / `form.text_field` が自動で復元 | `old('title')` を明示 |
+| エラーの参照 | `@article.errors.full_messages` | `$errors->all()` / `@error('title')` |
+| 項目ごとのエラー | `@article.errors.full_messages_for(:title)` | `$errors->first('title')` |
+| 属性名の日本語化 | `activerecord.attributes.article.title` | `validation.attributes.title` |
+| ロケール設定 | `config.i18n.default_locale = :ja` | `APP_LOCALE=ja` |
 
 ---
 

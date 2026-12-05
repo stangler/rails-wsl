@@ -4,11 +4,17 @@ class ArticlesController < ApplicationController
   end
 
   def new
-    render plain: "記事作成フォーム"
+    @article = Article.new
   end
 
   def create
-    render plain: "記事を保存しました"
+    @article = Article.new(article_params)
+
+    if @article.save
+      render plain: "記事を保存しました"
+    else
+      render :new, status: :unprocessable_content
+    end
   end
 
   def show
@@ -30,6 +36,11 @@ class ArticlesController < ApplicationController
   end
 
   private
+
+  # Strong Parameters。記事フォームから受け取ってよい属性だけを許可する。
+  def article_params
+    params.require(:article).permit(:title, :body)
+  end
 
   def articles
     [
