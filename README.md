@@ -57,10 +57,12 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 `rails new` 直後は User モデルが存在しないため、まず scaffold で作成する必要がある。
 
 ```bash
-rails generate scaffold User name:string email:string
+rails generate scaffold User name:string email:string password:string
 rails db:migrate
 rails console
 ```
+
+すでに `name` と `email` だけで作成済みの場合は、`rails generate migration AddPasswordToUsers password:string` と `rails db:migrate` で列を追加する。`password` は今回の使い捨て行用で、ハッシュ化せず平文のまま保存される。
 
 **1. rails console を起動**
 
@@ -75,7 +77,8 @@ rails console
 ```ruby
 user = User.create(
   name: 'Test User',
-  email: 'test@example.com'
+  email: 'test@example.com',
+  password: 'password'
 )
 ```
 
@@ -156,7 +159,7 @@ User モデルが存在しない、または読み込まれていない場合に
 解決策：以下のコマンドを実行して User モデルと users テーブルを作成してください。
 
 ```bash
-rails generate scaffold User name:string email:string
+rails generate scaffold User name:string email:string password:string
 rails db:migrate
 rails console
 ```
