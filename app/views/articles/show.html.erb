@@ -1,8 +1,30 @@
 <% content_for :title, @article[:title] %>
 
+<% if flash[:notice] %>
+  <p class="alert-success"><%= flash[:notice] %></p>
+<% end %>
+
 <%= render layout: "shared/card", locals: { title: @article[:title] } do %>
-  <p><%= raw @article[:body] %></p>
+  <%# sanitize は <strong> や <em> のような一部タグだけ通す。raw のように無防備にエスケープを解除しない %>
+  <p><%= sanitize @article[:body] %></p>
   <p>エスケープ表示: <%= @article[:body] %></p>
 <% end %>
 
-<p><%= link_to "一覧へ戻る", articles_path %></p>
+<p>
+  公開日時:
+  <% if @article[:published_at].nil? %>
+    未公開
+  <% else %>
+    <%= @article[:published_at].strftime("%Y-%m-%d %H:%M") %>
+  <% end %>
+</p>
+
+<p>
+  <%= link_to "編集する", edit_article_path(@article[:id]) %> /
+  <%= link_to "一覧へ戻る", articles_path %>
+</p>
+
+<%# 削除は確認ダイアログを挟むPOSTフォームで行う %>
+<%= form_with(url: article_path(@article), method: :delete, data: { turbo_confirm: "本当に削除しますか？" }) do |form| %>
+  <%= form.submit "削除する", class: "button-danger" %>
+<% end %>

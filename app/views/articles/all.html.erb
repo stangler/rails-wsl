@@ -1,0 +1,43 @@
+<% content_for :title, "記事管理（すべて）" %>
+
+<h1>記事管理（公開済み・公開予定・未公開をすべて表示）</h1>
+
+<p>
+  <%= link_to "公開済みのみの一覧へ", articles_path %> /
+  <%= link_to "新規作成", new_article_path %>
+</p>
+
+<% if @articles.empty? %>
+  <p>記事なし</p>
+<% else %>
+  <table class="article-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>タイトル</th>
+        <th>公開日時</th>
+        <th>状態</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @articles.each do |article| %>
+        <tr>
+          <td><%= article[:id] %></td>
+          <td><%= link_to article[:title], article_path(article[:id]) %></td>
+          <td><%= article[:published_at]&.strftime("%Y-%m-%d %H:%M") || "—" %></td>
+          <td>
+            <% if article[:published_at].nil? %>
+              <span class="badge badge-draft">未公開</span>
+            <% elsif article[:published_at] > Time.current %>
+              <span class="badge badge-scheduled">公開予定</span>
+            <% else %>
+              <span class="badge badge-published">公開済み</span>
+            <% end %>
+          </td>
+          <td><%= link_to "編集", edit_article_path(article[:id]) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

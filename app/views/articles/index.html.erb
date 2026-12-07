@@ -1,15 +1,41 @@
 <% content_for :title, "記事一覧" %>
 
-<h1>記事一覧</h1>
+<h1>記事一覧（公開済みのみ）</h1>
+
+<p>
+  <%= link_to "新規作成", new_article_path %> /
+  <%= link_to "管理用（すべて）", articles_all_path %>
+</p>
 
 <% if @articles.empty? %>
-  <p>記事なし</p>
+  <p>公開済みの記事なし</p>
 <% else %>
   <ul>
     <% @articles.each do |article| %>
       <li>
         <%= link_to article[:title], article_path(article[:id]) %>
+        （<%= article[:published_at].strftime("%Y-%m-%d %H:%M") %> 公開）
       </li>
     <% end %>
   </ul>
 <% end %>
+
+<%# コレクション操作（map / select）の例 %>
+<section class="collection-demo">
+  <h2>コレクション操作の例</h2>
+
+  <h3>map：公開済み記事のタイトル一覧を配列にする</h3>
+  <ul>
+    <% @titles.each do |title| %>
+      <li><%= title %></li>
+    <% end %>
+  </ul>
+
+  <h3>select：本文が30文字以上の記事だけを取り出す</h3>
+  <p><%= @long_bodies.size %> 件 / 全 <%= @articles.size %> 件</p>
+  <ul>
+    <% @long_bodies.each do |article| %>
+      <li><%= article[:title] %>（<%= article[:body].length %> 文字）</li>
+    <% end %>
+  </ul>
+</section>

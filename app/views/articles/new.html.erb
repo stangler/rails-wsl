@@ -30,6 +30,11 @@
     <% end %>
   </div>
 
+  <div class="field">
+    <%= form.label :published_at, "公開日時（空欄なら未公開）" %>
+    <%= form.datetime_field :published_at, class: @article.errors[:published_at].any? ? "is-invalid" : "" %>
+  </div>
+
   <%= form.submit "保存する" %>
 <% end %>
 

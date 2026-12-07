@@ -10,12 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_224231) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_054402) do
   create_table "articles", force: :cascade do |t|
     t.string "title", limit: 100
     t.text "body"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "published_at"
+    t.index ["published_at"], name: "index_articles_on_published_at"
   end
 
   create_table "users", force: :cascade do |t|

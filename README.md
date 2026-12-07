@@ -3,7 +3,7 @@
 Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と、学習ダッシュボードで進めた内容のメモをここに残します。あとから見直して復習するための記録です。
 
 - 学習の進め方：ダッシュボードのモジュール順に、1日1時間ペースを目安
-- 進捗サマリ：**4 / 14 モジュール完了**（フェーズ1 進行中）
+- 進捗サマリ：**5 / 14 モジュール完了**（フェーズ1 進行中）
 
 ---
 
@@ -727,6 +727,170 @@ bin/rails server
 | 項目ごとのエラー | `@article.errors.full_messages_for(:title)` | `$errors->first('title')` |
 | 属性名の日本語化 | `activerecord.attributes.article.title` | `validation.attributes.title` |
 | ロケール設定 | `config.i18n.default_locale = :ja` | `APP_LOCALE=ja` |
+
+---
+
+### 5. ActiveRecord基礎 — 2026-12-06 ✅ 完了（Laravel版の「Eloquent基礎」に相当）
+
+**やったこと**
+
+- `articles` テーブルがモジュール4まで既に存在していた（`title:string`, `body:text`）ため、`published_at` 列だけを追加するマイグレーション `db/migrate/xxxx_add_published_at_to_articles.rb` を作成した。`published_at` は `datetime` で null 許可とし（null＝未公開）、インデックスも付けた
+- `Article` モデルにスコープ `scope :published` を定義。`published_at` が null でなく、現在時刻以前のものだけを対象にする（`Article.published.order(published_at: :desc)` で使う）
+- ストロングパラメータ `article_params`（`params.require(:article).permit(:title, :body, :published_at)`）でマスアサインメントを保護し、`Article.new(article_params)` / `update(article_params)` で保存する
+- 一覧画面（`/articles`）は `Article.published.order(published_at: :desc)` で公開済みだけを表示。全件管理画面（`/articles/all`）はすべての記事を公開状態バッジ（公開済み / 公開予定 / 未公開）付きで表示する
+- 編集画面（`edit` / `update`）、削除（`destroy`）、詳細（`show`）も DB-backed に変更し、既存のフォームを活かした
+- 一覧画面にコレクション操作（`map` / `select`）の例を入れる：タイトル一覧の配列化と、本文が30文字以上の記事の抽出。Laravel版の `map` / `filter` と同じ内容
+- モジュール4のバリデーション（title必須・最大100文字、body必須）を壊さず、422＋日本語エラーメッセージはそのまま残る
+- 3グループのテストを追加：作成・更新・削除、公開スコープ（過去/未来/null/現在時刻ちょうどの境界値）、マスアサインメント（`id` など非許可項目は保存されない）。`bin/rails test` は 24 runs / 0 failures で通過
+
+**Laravel との違いメモ**
+
+- **スコープの定義場所と記法**。Laravel はモデルの `scopePublished(Builder $query): Builder` メソッド、`$fillable` はモデル側で許可属性を宣言。Rails はモデルの `scope :published, -> { ... }` でスコープを定義し、マスアサインメントの許可は**コントローラ側**の `params.require(:article).permit(...)`（ストロングパラメータ）で行う。「許可する属性」の置き場所が Laravel はモデル、Rails はコントローラ、というのが大きな違い
+- **クエリの記法**。Laravel は `Article::published()->orderBy('published_at', 'desc')->get()`、Rails は `Article.published.order(published_at: :desc)`。どちらもメソッドチェーンで同じ形。Laravel の `whereNotNull` / `<= now()` は Rails の `where.not(published_at: nil)` / `published_at: ..Time.current`（`<=` で現在時刻を含める）に相当
+- **コレクション操作**。Laravel の `$articles->map(...)->all()` / `$articles->filter(...)` は Rails の `@articles.map { ... }` / `@articles.select { ... }` に相当し、どちらも新しいコレクションを返す。`map` はタイトル一覧の配列化、`select` は本文30文字以上の抽出に使う
+- **Model / FormRequest の役割分担**。Laravel は「バリデーションは FormRequest、マスアサインメント許可はモデルの `$fillable`」と分ける。Rails は「バリデーションはモデルの `validates`、マスアサインメント許可はコントローラの Strong Parameters」とする。Rails の `validates` は `Article.new` 時点で `valid?` / `errors` が使える
+- **publish の判定**。Laravel は `now()`（Carbon）で `published_at <= now()` を判定。Rails は `Time.current`（タイムゾーン考慮）。境界値（現在時刻ちょうど）は `<=` なので含まれ、1秒後は含まれない。動作確認では `travel_to` で現在時刻を固定した
+
+**つまずいた点・注意点**
+
+- `articles` テーブルがモジュール4で既にあるので、「テーブル新規作成」ではなく `add_column :articles, :published_at, :datetime, null: true` のみ追加。マイグレーション名は `add_published_at_to_articles` とする（`create_articles_table` ではない）
+- `published_at` は `form_with` の `form.datetime_field` で入力。`datetime-local` は `YYYY-MM-DDTHH:MM` 形式を返すが、Rails の datetime フィールドは自動で解釈して保存する
+- `raw @article[:body]` はユーザー入力をそのまま出力するため XSS の原因。`<%= sanitize @article[:body] %>` に変更し、許可タグ（`<strong>`, `<em>` など）だけ残す
+- Strong Parameters で許可しない属性（`id`, `created_at` など）はリクエストに混ざっていてもモデルへ代入されない。例外は出ず黙って捨てられるので、保存後の DB 値で確認する
+- `bin/rails db:migrate` を忘れると `Article` モデルがあっても `published_at` 列が無く `ActiveRecord::StatementInvalid` になる
+- テストは fixtures で既存の users/articles が1件ずつ入るため、`Article.count` は絶対値（0）ではなく前後の差分でアサートする
+- 開発サーバーを起動して動作確認した後は `bin/rails runner "Article.delete_all"` で dev DB の作成データを消す
+
+**手を動かす課題：Article モデルに CRUD と公開済みスコープを実装する**
+
+**1. published_at 列を追加するマイグレーションを作成する**
+
+```bash
+bin/rails generate migration AddPublishedAtToArticles published_at:datetime:index
+```
+
+生成された `db/migrate/xxxx_add_published_at_to_articles.rb` は `null: true` を明示し、`published_at` に index を付ける。
+
+```ruby
+class AddPublishedAtToArticles < ActiveRecord::Migration[8.1]
+  def change
+    # 公開日時。null は「未公開」を表すので null 許可にする。
+    add_column :articles, :published_at, :datetime, null: true
+    # 公開済みスコープで published_at の条件検索をするため index を付ける。
+    add_index :articles, :published_at
+  end
+end
+```
+
+```bash
+bin/rails db:migrate
+```
+
+**2. Article モデルに `scope :published` を追加する（`app/models/article.rb`）**
+
+```ruby
+class Article < ApplicationRecord
+  validates :title, presence: true, length: { maximum: 100 }
+  validates :body, presence: true
+
+  # 公開済みの記事だけを取り出すスコープ。
+  # published_at が null（未公開）ではなく、現在時刻以前のものだけを対象にする。
+  scope :published, -> { where.not(published_at: nil).where(published_at: ..Time.current) }
+end
+```
+
+**3. ArticlesController を実 CRUD に変更する（`app/controllers/articles_controller.rb`）**
+
+```ruby
+class ArticlesController < ApplicationController
+  def index
+    @articles = Article.published.order(published_at: :desc)
+    @titles = @articles.map { |article| article[:title] }
+    @long_bodies = @articles.select { |article| article[:body].length >= 30 }
+  end
+
+  def all
+    @articles = Article.order(published_at: :desc)
+  end
+
+  def new
+    @article = Article.new
+  end
+
+  def create
+    @article = Article.new(article_params)
+
+    if @article.save
+      redirect_to article_path(@article), notice: "記事を保存しました"
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def show
+    @article = Article.find(params[:id])
+  end
+
+  def edit
+    @article = Article.find(params[:id])
+  end
+
+  def update
+    @article = Article.find(params[:id])
+
+    if @article.update(article_params)
+      redirect_to article_path(@article), notice: "記事を更新しました"
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    Article.find(params[:id]).destroy
+    redirect_to articles_path, notice: "記事を削除しました"
+  end
+
+  private
+
+  # Strong Parameters。記事フォームから受け取ってよい属性だけを許可する。
+  # ここに無い属性（id や created_at など）はリクエストに混ざっていても
+  # モデルへ代入されない。Laravel の $fillable（モデル側で許可する属性を宣言）
+  # と同じ「許可する属性の制限」だが、Rails はコントローラ側、Laravel はモデル側で
+  # 宣言するのが違い。
+  def article_params
+    params.require(:article).permit(:title, :body, :published_at)
+  end
+end
+```
+
+**4. ルートに管理画面用の `/articles/all` を追加する（`config/routes.rb`）**
+
+```ruby
+Rails.application.routes.draw do
+  resources :users
+  # 管理用の全件一覧。resources :articles より先に定義する。
+  get "articles/all" => "articles#all"
+  resources :articles
+  ...
+end
+```
+
+**5. ビューを作成／変更する**
+
+- `app/views/articles/index.html.erb`：`Article.published.order(published_at: :desc)` を表示。`map` / `select` のコレクション操作例を追加
+- `app/views/articles/all.html.erb`（新規）：全件一覧＋公開状態バッジ
+- `app/views/articles/new.html.erb`：`form.datetime_field :published_at` を追加
+- `app/views/articles/edit.html.erb`（新規）：編集フォーム
+- `app/views/articles/show.html.erb`：DB-backed `@article` を表示。`<%= sanitize @article[:body] %>` と削除フォーム
+
+**6. テストを追加する**
+
+- `test/models/article_test.rb`：公開スコープ（過去/未来/null/現在時刻ちょうど/1秒後）
+- `test/controllers/articles_controller_test.rb`：CRUD、スコープ、マスアサインメント、バリデーション、管理バッジ
+
+```bash
+bin/rails test
+```
 
 ---
 

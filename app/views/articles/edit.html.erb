@@ -1,0 +1,44 @@
+<% content_for :title, "記事編集" %>
+
+<h1>記事編集</h1>
+
+<% if @article.errors.any? %>
+  <div class="alert-error">
+    <p>入力内容に <%= @article.errors.count %> 件のエラーがあります。</p>
+    <ul>
+      <% @article.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with(model: @article, url: article_path(@article), method: :patch) do |form| %>
+  <div class="field">
+    <%= form.label :title %>
+    <%= form.text_field :title, class: @article.errors[:title].any? ? "is-invalid" : "" %>
+    <% if @article.errors[:title].any? %>
+      <p class="error-message"><%= @article.errors.full_messages_for(:title).first %></p>
+    <% end %>
+  </div>
+
+  <div class="field">
+    <%= form.label :body %>
+    <%= form.text_area :body, rows: 6, class: @article.errors[:body].any? ? "is-invalid" : "" %>
+    <% if @article.errors[:body].any? %>
+      <p class="error-message"><%= @article.errors.full_messages_for(:body).first %></p>
+    <% end %>
+  </div>
+
+  <div class="field">
+    <%= form.label :published_at, "公開日時（空欄なら未公開）" %>
+    <%= form.datetime_field :published_at, class: @article.errors[:published_at].any? ? "is-invalid" : "" %>
+  </div>
+
+  <%= form.submit "更新する" %>
+<% end %>
+
+<p>
+  <%= link_to "詳細へ戻る", article_path(@article) %> /
+  <%= link_to "一覧へ戻る", articles_path %>
+</p>
