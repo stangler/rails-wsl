@@ -30,16 +30,16 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 | 作業内容 | Ruby on Rails | Laravel | Next.js |
 | --- | --- | --- | --- |
-| プロジェクトの新規作成 | `rails new <app_name>` | `composer create-project laravel/laravel <app_name>` | `npx create-next-app@latest <app_name>` |
+| プロジェクトの新規作成 | `rails new <app_name>` | `composer create-project laravel/laravel <app_name>` | `pnpm dlx create-next-app@latest <app_name>` |
 | コントローラーの生成 | `rails generate controller <Name>` | `php artisan make:controller <Name>` | なし（API Route は手書き） |
 | ルートの定義 | `config/routes.rb` に記述 | `routes/web.php` などに記述 | ファイル配置で自動（`app/page.tsx` など） |
 | コンポーネントの生成 | View/Partial（手書きが基本） | Blade コンポーネント（手書き） | なし（手書きまたは独自テンプレート） |
 | モデルの生成 | `rails generate model <Name>` | `php artisan make:model <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | マイグレーションの生成 | `rails generate migration <Name>` | `php artisan make:migration <Name>` | なし（Prismaなど別途ORMを使う場合あり） |
 | インタラクティブコンソール | `rails console` | `php artisan tinker` | なし（Node.js の `node` コマンドで代替） |
-| 開発サーバー起動 | `rails server` | `php artisan serve` | `npm run dev` |
-| 本番ビルド | なし（インタプリタ型） | なし（インタプリタ型） | `npm run build` |
-| 本番サーバー起動 | `rails server`（productionモード） | `php artisan serve` | `npm start` |
+| 開発サーバー起動 | `rails server` | `php artisan serve` | `pnpm run dev` |
+| 本番ビルド | なし（インタプリタ型） | なし（インタプリタ型） | `pnpm run build` |
+| 本番サーバー起動 | `rails server`（productionモード） | `php artisan serve` | `pnpm start` |
 
 **つまずいた点・注意点**
 
