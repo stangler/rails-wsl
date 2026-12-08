@@ -7,6 +7,119 @@ Rails 学び直し用のリポジトリです。WSL 上の環境構築手順と�
 
 ---
 
+## セットアップ手順（モジュール1の詳細記録）
+
+このドキュメントは、WSL（Ubuntu）上に `mise` を使って Ruby と Rails をインストールし、Rails プロジェクトを作成するまでの手順をまとめたものです。
+
+### 1. 前提条件
+
+- WSL2 がインストール済みであること
+- Ubuntu（この手順では 22.04 Jammy を想定）がセットアップ済みであること
+
+### 2. mise のインストール（すでにインストール済みのため参考）
+
+```bash
+sudo apt update && sudo apt install -y curl git
+curl https://mise.run | sh
+```
+
+シェル設定ファイルに mise を読み込む設定を追加します。
+
+```bash
+echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+### 3. Ruby ビルドに必要な依存パッケージのインストール
+
+mise で Ruby をソースからビルドするために必要なライブラリをインストールします。
+
+```bash
+sudo apt update
+sudo apt install -y build-essential rustc libssl-dev libyaml-dev zlib1g-dev libgmp-dev
+```
+
+> **注意:** `apt update` を忘れると、パッケージが 404 Not Found で取得できないことがあります。
+
+### 4. Ruby のインストール
+
+```bash
+mise use --global ruby@latest
+```
+
+バージョン確認:
+
+```bash
+ruby -v
+```
+
+### 5. Rails のインストール
+
+```bash
+gem install rails
+```
+
+バージョン確認:
+
+```bash
+rails -v
+```
+
+### 6. Rails プロジェクトの作成
+
+```bash
+rails new myapp
+cd myapp
+bundle install
+rails db:create
+```
+
+### 7. 開発サーバーの起動
+
+```bash
+rails server
+```
+
+ブラウザで `http://localhost:3000` にアクセスすると、Rails のウェルカムページが表示されます。
+
+### 8. プロジェクトの削除
+
+必要に応じてプロジェクトディレクトリを丸ごと削除できます。
+
+```bash
+rm -rf myapp
+```
+
+### 9. トラブルシューティング
+
+#### apt で 404 Not Found が出る
+
+パッケージリストが古くなっている可能性があります。以下を実行してください。
+
+```bash
+sudo apt update
+```
+
+#### `gem install rails` で権限エラーが出る
+
+mise 管理下の Ruby を使っている場合は通常発生しませんが、システム Ruby を使っている場合は `--user-install` を付けるか、mise で Ruby を管理してください。
+
+#### `rails new` 後に `sqlite3` 関連のエラーが出る
+
+以下をインストールしてください。
+
+```bash
+sudo apt install libsqlite3-dev
+```
+
+### 10. 参考リンク
+
+- [mise 公式ドキュメント](https://mise.jdx.dev/)
+- [Ruby on Rails 公式ドキュメント](https://guides.rubyonrails.org/)
+- [RubyGems 公式ドキュメント](https://guides.rubygems.org/)
+
+---
+
 ## 学習メモ
 
 モジュールごとに「やったこと」「Laravel との違い」「つまずいた点」を残します。新しいモジュールが終わるたびに、下に追記していきます。
@@ -911,119 +1024,6 @@ bin/rails test
 -
 
 -->
-
----
-
-## セットアップ手順（モジュール1の詳細記録）
-
-このドキュメントは、WSL（Ubuntu）上に `mise` を使って Ruby と Rails をインストールし、Rails プロジェクトを作成するまでの手順をまとめたものです。
-
-### 1. 前提条件
-
-- WSL2 がインストール済みであること
-- Ubuntu（この手順では 22.04 Jammy を想定）がセットアップ済みであること
-
-### 2. mise のインストール（すでにインストール済みのため参考）
-
-```bash
-sudo apt update && sudo apt install -y curl git
-curl https://mise.run | sh
-```
-
-シェル設定ファイルに mise を読み込む設定を追加します。
-
-```bash
-echo 'eval "$(~/.local/bin/mise activate bash)"' >> ~/.bashrc
-source ~/.bashrc
-```
-
-### 3. Ruby ビルドに必要な依存パッケージのインストール
-
-mise で Ruby をソースからビルドするために必要なライブラリをインストールします。
-
-```bash
-sudo apt update
-sudo apt install -y build-essential rustc libssl-dev libyaml-dev zlib1g-dev libgmp-dev
-```
-
-> **注意:** `apt update` を忘れると、パッケージが 404 Not Found で取得できないことがあります。
-
-### 4. Ruby のインストール
-
-```bash
-mise use --global ruby@latest
-```
-
-バージョン確認:
-
-```bash
-ruby -v
-```
-
-### 5. Rails のインストール
-
-```bash
-gem install rails
-```
-
-バージョン確認:
-
-```bash
-rails -v
-```
-
-### 6. Rails プロジェクトの作成
-
-```bash
-rails new myapp
-cd myapp
-bundle install
-rails db:create
-```
-
-### 7. 開発サーバーの起動
-
-```bash
-rails server
-```
-
-ブラウザで `http://localhost:3000` にアクセスすると、Rails のウェルカムページが表示されます。
-
-### 8. プロジェクトの削除
-
-必要に応じてプロジェクトディレクトリを丸ごと削除できます。
-
-```bash
-rm -rf myapp
-```
-
-### 9. トラブルシューティング
-
-#### apt で 404 Not Found が出る
-
-パッケージリストが古くなっている可能性があります。以下を実行してください。
-
-```bash
-sudo apt update
-```
-
-#### `gem install rails` で権限エラーが出る
-
-mise 管理下の Ruby を使っている場合は通常発生しませんが、システム Ruby を使っている場合は `--user-install` を付けるか、mise で Ruby を管理してください。
-
-#### `rails new` 後に `sqlite3` 関連のエラーが出る
-
-以下をインストールしてください。
-
-```bash
-sudo apt install libsqlite3-dev
-```
-
-### 10. 参考リンク
-
-- [mise 公式ドキュメント](https://mise.jdx.dev/)
-- [Ruby on Rails 公式ドキュメント](https://guides.rubyonrails.org/)
-- [RubyGems 公式ドキュメント](https://guides.rubygems.org/)
 
 ---
 
